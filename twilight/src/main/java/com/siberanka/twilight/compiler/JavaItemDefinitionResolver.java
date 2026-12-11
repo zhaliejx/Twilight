@@ -41,7 +41,8 @@ final class JavaItemDefinitionResolver {
         if (model == null || !model.isJsonObject()) throw new IOException("Item definition has no model object: " + qualified);
         List<Variant> variants = new ArrayList<>();
         visit(model.getAsJsonObject(), JavaModelResolver.namespace(qualified), new JsonArray(), 0, variants, 0);
-        if (variants.isEmpty()) throw new IOException("Item definition has no renderable model: " + qualified);
+        // Java permits an explicitly empty item model. It has no Bedrock visual variant, but must not abort the pack build.
+        if (variants.isEmpty()) return List.of();
         return List.copyOf(variants);
     }
 

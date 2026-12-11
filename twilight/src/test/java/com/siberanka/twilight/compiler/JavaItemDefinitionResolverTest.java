@@ -55,6 +55,14 @@ class JavaItemDefinitionResolverTest {
         }
     }
 
+    @Test void emptyItemDefinitionsProduceNoVariantsInsteadOfAbortingTheBuild() throws Exception {
+        write("assets/nexo/items/cancel_icon.json", """
+                {"model":{"type":"minecraft:empty"}}
+                """);
+        assertTrue(resolve("nexo:cancel_icon").isEmpty(),
+                "an intentionally empty Nexo UI item has no Bedrock variant and should be skipped");
+    }
+
     /** CraftEngine's topaz crossbow: pulling while used, charge type otherwise. */
     @Test void crossbowsKeepTheChargeAndShowTheIdleModelForPulling() throws Exception {
         write("assets/default/items/topaz_crossbow.json", """
