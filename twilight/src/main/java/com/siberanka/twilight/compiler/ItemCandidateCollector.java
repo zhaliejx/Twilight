@@ -22,8 +22,9 @@ final class ItemCandidateCollector {
         this.resources = resources;
     }
 
-    List<ItemCandidate> collect(List<CustomItemDescriptor> liveItems) throws IOException {
+    CollectionResult collect(List<CustomItemDescriptor> liveItems) throws IOException {
         Map<String, ItemCandidate> candidates = new LinkedHashMap<>();
+        List<String> notices = new ArrayList<>();
         collectLegacy(candidates);
         JavaItemDefinitionResolver definitions = new JavaItemDefinitionResolver(resources);
         // Providers list their items in no fixed order (CraftEngine's registry differs between starts). The same
@@ -37,14 +38,22 @@ final class ItemCandidateCollector {
         for (CustomItemDescriptor item : ordered) {
             if (item.itemModel().isEmpty()) continue;
             String mappingModel = JavaModelResolver.qualified(item.itemModel().get(), "minecraft");
-            for (JavaItemDefinitionResolver.Variant variant : definitions.resolve(mappingModel)) {
+            List<JavaItemDefinitionResolver.Variant> variants = definitions.resolve(mappingModel);
+            if (variants.isEmpty()) {
+                notices.add("Skipped item definition " + mappingModel + " from " + item.provider()
+                        + ": no renderable model was produced; the item remains unregistered on Bedrock");
+                continue;
+            }
+            for (JavaItemDefinitionResolver.Variant variant : variants) {
                 String key = item.baseItem() + '|' + mappingModel + '|' + variant.visualModels() + '|' + variant.predicates();
                 candidates.putIfAbsent(key, new ItemCandidate(item.baseItem(), mappingModel, variant.visualModels(),
                         OptionalInt.empty(), item.provider(), variant.predicates(), variant.priority(), List.of()));
             }
         }
-        return List.copyOf(candidates.values());
+        return new CollectionResult(List.copyOf(candidates.values()), List.copyOf(notices));
     }
+
+    record CollectionResult(List<ItemCandidate> candidates, List<String> notices) { }
 
     private void collectLegacy(Map<String, ItemCandidate> candidates) throws IOException {
         String prefix = "assets/minecraft/models/item/";
