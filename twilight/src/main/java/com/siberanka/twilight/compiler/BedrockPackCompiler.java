@@ -210,14 +210,15 @@ public final class BedrockPackCompiler {
     private BuildResult build(ResourceIndex resources, List<CustomItemDescriptor> liveItems,
                               VanillaAssetCache vanillaAssets) throws IOException {
         TextureAnimation.MODE.set(TextureAnimation.Mode.of(config.animatedTextures()));
-        List<ItemCandidate> candidates = new ItemCandidateCollector(resources).collect(liveItems);
+        ItemCandidateCollector.CollectionResult itemCollection = new ItemCandidateCollector(resources).collect(liveItems);
+        List<ItemCandidate> candidates = itemCollection.candidates();
         JavaModelResolver resolver = new JavaModelResolver(resources, vanillaAssets);
         VanillaItemReference vanillaItems = new VanillaItemReference(resources, vanillaAssets);
         Map<String, byte[]> packFiles = new LinkedHashMap<>();
         JsonObject textureData = new JsonObject();
         JsonObject mappedItems = new JsonObject();
         List<String> problems = new ArrayList<>();
-        List<String> notices = new ArrayList<>();
+        List<String> notices = new ArrayList<>(itemCollection.notices());
         DisplayEntityResources displays = new DisplayEntityResources();
         DisplayModels displayModels = new DisplayModels(resources, vanillaAssets, resolver);
         int converted = 0, threeDimensional = 0, displayOnly = 0;
